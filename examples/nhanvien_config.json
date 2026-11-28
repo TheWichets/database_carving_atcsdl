@@ -1,0 +1,57 @@
+{
+  "charset": "utf-8",
+  "table": {
+    "owner": "SYSTEM",
+    "name": "NHANVIEN",
+    "data_object_id": null,
+    "key_column": "ID_NHANVIEN",
+    "columns": [
+      {
+        "name": "ID_NHANVIEN",
+        "type": "NUMBER"
+      },
+      {
+        "name": "HO",
+        "type": "VARCHAR2",
+        "max_len": 50
+      },
+      {
+        "name": "TEN",
+        "type": "VARCHAR2",
+        "max_len": 50
+      },
+      {
+        "name": "SDT",
+        "type": "VARCHAR2",
+        "max_len": 20
+      },
+      {
+        "name": "NGAYSINH",
+        "type": "DATE"
+      },
+      {
+        "name": "LUONG",
+        "type": "NUMBER"
+      }
+    ]
+  },
+  "indexes": [
+    {
+      "name": "PK_NHANVIEN",
+      "columns": [
+        "ID_NHANVIEN"
+      ],
+      "data_object_id": null
+    },
+    {
+      "name": "IDX_LUONG",
+      "columns": [
+        "LUONG"
+      ],
+      "data_object_id": null
+    }
+  ],
+  "layout": {
+    "block_size": 8192
+  }
+}
