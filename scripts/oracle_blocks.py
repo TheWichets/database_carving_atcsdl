@@ -13,7 +13,7 @@ documented layout of an 8 KB data block (Oracle 11g-19c/26ai, little-endian):
              scn_base(4), scn_wrap(2), seq(1), flg(1), chkval(2), spare(2)
   20  ktbbh  transaction header: seg type(4; 1=table, 2=index), data object id(4 @24),
              ... itc = number of ITL slots (1 byte @36), ITL slots (24 bytes each)
-  ~100 kdbh  data header: flag, ntab, nrow(2), frre(2), fsbo(2), fseo(2), avsp(2), tosp(2)
+  ~92 kdbh   data header: flag, ntab, nrow(2), frre(2), fsbo(2), fseo(2), avsp(2), tosp(2)
              then table directory (ntab*4 bytes), then row directory (nrow * 2 bytes)
   rows       grow from the END of the block downwards; row address = kdbh + row-dir offset
   last 4     tail: scn_base low 2 bytes, type, seq   (used here to validate a block)
@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import struct
 from array import array
+from functools import reduce
+from operator import xor
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal, localcontext
@@ -55,7 +57,7 @@ class Layout:
     seg_type_off: int = 20
     obj_id_off: int = 24
     itc_off: int = 36
-    kdbh_base: int = 52          # kdbh offset = kdbh_base + itl_size * itc  (=100 for itc=2)
+    kdbh_base: int = 44          # kdbh offset = kdbh_base + itl_size * itc  (=92 for itc=2, seen on a real 19c block)
     itl_size: int = 24
     index_scan_start: int = 90   # where index-entry scanning starts inside an index block
     index_rowid_big_endian: bool = True
@@ -195,6 +197,7 @@ class BlockHeader:
     seq: int
     tail_ok: bool
     valid: bool
+    chk_ok: bool = False
 
     @property
     def file_no(self): return self.rdba >> 22
@@ -203,21 +206,22 @@ class BlockHeader:
 
 
 def block_header(b: bytes, L: Layout) -> Optional[BlockHeader]:
+    """A block is accepted when type/format bytes match AND (the cache tail check OR the block
+    checksum) holds. On a real 19c datafile the checksum held while my tail rule did not, so either is accepted."""
     if len(b) < L.block_size:
         return None
     btype, frmt = b[0], b[1]
     tail_ok = (b[-4:-2] == b[8:10]) and b[-2] == btype and b[-1] == b[14]
+    base_ok = btype == L.block_type and frmt in L.frmts
+    chk = checksum_ok(b) if base_ok and not tail_ok else tail_ok
     return BlockHeader(btype, frmt, u32(b, 4), u32(b, 8), b[14], tail_ok,
-                       tail_ok and btype == L.block_type and frmt in L.frmts)
+                       base_ok and (tail_ok or chk), chk_ok=chk)
 
 
 def checksum_ok(b: bytes) -> bool:
     """Oracle block checksum: XOR of all 16-bit words of the block is 0.
     (Valid for blocks read from a datafile; cached RAM copies may legitimately differ.)"""
-    x = 0
-    for w in array("H", b):
-        x ^= w
-    return x == 0
+    return reduce(xor, array("H", bytes(b)), 0) == 0
 
 
 def seg_info(b: bytes, L: Layout) -> Tuple[int, int, int]:
@@ -334,6 +338,8 @@ class TableCarve:
     blocks_scanned: int = 0
     checksum_failures: List[int] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
+    valid_blocks: int = 0                                   # blocks that passed header validation
+    seg_seen: dict = field(default_factory=dict)            # (segment type, data object id) -> block count
 
     def by_status(self, *st): return [r for r in self.rows if r.status in st]
 
@@ -354,6 +360,8 @@ def carve_table(path: str, schema: Schema, L: Layout, scan_free: bool = True,
             if not h or not h.valid:
                 continue
             stype, oid, _ = seg_info(blk, L)
+            tc.valid_blocks += 1
+            tc.seg_seen[(stype, oid)] = tc.seg_seen.get((stype, oid), 0) + 1
             if stype != 1 or (schema.obj_id is not None and oid != schema.obj_id):
                 continue
             k = locate_kdbh(blk, L)

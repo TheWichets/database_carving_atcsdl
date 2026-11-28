@@ -19,7 +19,9 @@ def main():
         b = f.read(L.block_size)
     h = block_header(b, L)
     print(f"type=0x{b[0]:02x} frmt=0x{b[1]:02x} rdba=0x{h.rdba:08x} (file {h.file_no}, block {h.block_no}) "
-          f"tail_ok={h.tail_ok} checksum_ok={checksum_ok(b)}")
+          f"tail_ok={h.tail_ok} checksum_ok={checksum_ok(b)} accepted_by_carver={h.valid}")
+    print(f"header bytes 0-19: {b[:20].hex(' ')}")
+    print(f"last 8 bytes     : {b[-8:].hex(' ')}   (scn_base low bytes in header: {b[8:10].hex(' ')}, seq: {b[14]:02x})")
     stype, oid, itc = seg_info(b, L)
     print(f"segment type={stype} (1=table,2=index)  data object id={oid}  itc={itc}  "
           f"formula kdbh offset={L.kdbh_base + L.itl_size * itc}")

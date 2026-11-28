@@ -53,6 +53,20 @@ def banner(schema: Schema, tc: TableCarve, info: dict | None = None):
           f"{len(tc.table_blocks)} data blocks (of {tc.blocks_scanned} read), "
           f"{len(tc.by_status('active'))} active / {len(tc.by_status('deleted'))} deleted-flag / "
           f"{len(tc.by_status('unallocated'))} unallocated rows carved")
+    if not tc.table_blocks:
+        print("    !! no table blocks found. Diagnosis:")
+        if tc.valid_blocks == 0:
+            print(f"       0 blocks passed header validation (type 0x06, format byte, tail check): the block layout "
+                  f"differs from the assumption. Run scripts/inspect_block.py on a block number from rowids.csv.")
+        else:
+            top = sorted(tc.seg_seen.items(), key=lambda kv: -kv[1])[:8]
+            print(f"       {tc.valid_blocks} blocks are valid, but none is a table block"
+                  f"{' with data_object_id=' + str(schema.obj_id) if schema.obj_id is not None else ''}.")
+            print("       (segment type 1=table 2=index, data object id) -> blocks, most frequent first:")
+            for (st, oid), n in top:
+                print(f"         ({st}, {oid}) -> {n}")
+            print("       Compare with evidence/object_ids.csv: data_object_id in the config must be the table's id "
+                  "of THIS database (ids change after every rebuild).")
     for w in tc.warnings[:5]:
         print("    warning:", w)
     if tc.checksum_failures:

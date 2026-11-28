@@ -50,7 +50,7 @@ class TableBlock:
     def __init__(self, block_no, obj=T_OBJ):
         self.no, self.obj = block_no, obj
         self.b = bytearray(BS)
-        self.kd = 52 + 24 * self.ITC
+        self.kd = 44 + 24 * self.ITC
         self.dir, self.top = [], BS - 4
     def add(self, vals, slot=None):
         rb = row_bytes(vals); start = self.top - len(rb)
