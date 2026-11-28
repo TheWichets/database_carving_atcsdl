@@ -1,0 +1,31 @@
+# Oracle 19c test database for the dbcarve experiments (image built from github.com/oracle/docker-images).
+#   cd docker && cp .env.example .env && docker compose up -d
+# First start creates the database (10-20 min) and runs ./init/*.sql (mounted as the image's "setup" scripts).
+services:
+  oracle:
+    image: ${ORACLE_IMAGE:-oracle/database:19.3.0-ee}
+    container_name: ${CONTAINER_NAME:-oracle19c}
+    environment:
+      ORACLE_PWD: ${ORACLE_PASSWORD}          # this image reads ORACLE_PWD, not ORACLE_PASSWORD
+      ORACLE_SID: ORCLCDB
+      ORACLE_PDB: ${ORACLE_PDB:-ORCLPDB1}
+      ORACLE_CHARACTERSET: AL32UTF8
+    ports:
+      - "1521:1521"
+      - "5500:5500"
+    shm_size: 2g                    # Oracle needs a large /dev/shm for the SGA
+    cap_add:
+      - SYS_PTRACE                  # lets you dump the memory of the oracle processes (script 05)
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./init:/opt/oracle/scripts/setup:ro      # run once, after the database is created
+      - ./sql:/sql:ro
+      - ./evidence:/evidence        # exports (audit.csv) land here on the host
+    healthcheck:
+      test: ["CMD", "/opt/oracle/checkDBStatus.sh"]
+      interval: 30s
+      timeout: 15s
+      retries: 60
+      start_period: 10m
+volumes:
+  oracle-data:
