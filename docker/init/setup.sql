@@ -39,3 +39,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON system.nhanvien TO user1;
 -- indexes BEFORE the attack, so stale key values are left behind (scripts 03/04)
 CREATE UNIQUE INDEX system.pk_nhanvien ON system.nhanvien(id_nhanvien);
 CREATE INDEX system.idx_luong ON system.nhanvien(luong);
+
+-- after restart, run these queries to check if setup is successful
+--SELECT COUNT(*), COUNT(DISTINCT id_nhanvien) FROM system.nhanvien;   -- expect 10, 10
+--SELECT index_name FROM dba_indexes WHERE owner='SYSTEM' AND table_name='NHANVIEN';   -- PK_NHANVIEN, IDX_LUONG
+--SELECT name, value FROM v$parameter WHERE name = 'audit_trail'; --expect DB, EXTENDED
