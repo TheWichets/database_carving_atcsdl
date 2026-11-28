@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.idea/
+.vscode/
+# generated demo data and evidence files
+demo/
+*.dbf
+*.dump
+*.dmp
+audit*.csv
+out*.json
+# scripts with credentials / local evidence
+evidence/
+docker/.env
+docker/evidence/
