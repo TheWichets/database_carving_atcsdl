@@ -27,7 +27,7 @@ from common_cli import banner, base_parser, fmt, setup, write_json
 from oracle_blocks import block_header, index_entries_in_block, seg_info
 
 
-def scan_memory(path, L, file_no):
+def scan_memory(path, L, file_no, max_block):
     """Yield (offset, block_bytes) for every valid-looking Oracle block in a raw memory dump.
     Validation = type/format bytes + cache tail check + the file number of our datafile."""
     with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
@@ -39,7 +39,11 @@ def scan_memory(path, L, file_no):
                 if pos + L.block_size <= size:
                     blk = mm[pos:pos + L.block_size]
                     h = block_header(blk, L)
-                    if h and h.valid and h.file_no == file_no:
+                    # cached buffers may fail checksum/tail (they change in RAM), so besides the
+                    # normal check accept type/format + matching file number + plausible block number
+                    plausible = h and h.btype == L.block_type and h.frmt in L.frmts \
+                        and h.file_no == file_no and 0 < h.block_no <= max_block
+                    if h and (h.valid or plausible) and h.file_no == file_no:
                         yield pos, blk
                         pos = mm.find(pat, pos + L.block_size)
                         continue
@@ -84,7 +88,7 @@ def main():
 
     tbl_cached, idx_pages = {}, []
     total_blocks = 0
-    for off, blk in scan_memory(args.memory_dump, layout, tc.file_no):
+    for off, blk in scan_memory(args.memory_dump, layout, tc.file_no, tc.blocks_scanned):
         total_blocks += 1
         h = block_header(blk, layout)
         stype, oid, _ = seg_info(blk, layout)
