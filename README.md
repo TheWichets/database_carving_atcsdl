@@ -33,9 +33,6 @@ scripts/     01_…05_*.py các công cụ phát hiện, oracle_blocks.py sqllog
              make_demo_data.py, inspect_block.py, dump_process_memory.py
 docker/      CSDL Oracle để thử nghiệm (compose, SQL khởi tạo, SQL tấn công + xuất bằng chứng, run_experiment.sh)
 examples/    cấu hình, baseline và script tấn công cho thực nghiệm Chương 3
-tests/       kiểm thử đầu-cuối (python -m unittest discover -s tests -v)
-docs/        tài liệu báo cáo
-.github/     workflow CI
 ```
 
 ## Hạn chế (cần đọc)

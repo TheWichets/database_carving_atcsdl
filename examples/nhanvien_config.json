@@ -3,7 +3,7 @@
   "table": {
     "owner": "SYSTEM",
     "name": "NHANVIEN",
-    "data_object_id": null,
+    "data_object_id": 73056,
     "key_column": "ID_NHANVIEN",
     "columns": [
       {
@@ -41,14 +41,14 @@
       "columns": [
         "ID_NHANVIEN"
       ],
-      "data_object_id": null
+      "data_object_id": 73057
     },
     {
       "name": "IDX_LUONG",
       "columns": [
         "LUONG"
       ],
-      "data_object_id": null
+      "data_object_id": 73058
     }
   ],
   "layout": {

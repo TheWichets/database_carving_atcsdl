@@ -69,3 +69,21 @@ máy ảo, nên cần thực hiện bên trong máy ảo đó.
 - Container thoát ngay khi khởi động: cấp cho Docker/WSL ít nhất 4 GB RAM (`%UserProfile%\.wslconfig`).
 - `ORA-01017`: mật khẩu khác với `.env`. Cổng bị chiếm: đổi `ORACLE_PORT`.
 - `docker/.env` và `docker/evidence/` bị git bỏ qua. Chưa kiểm thử với container thật: hãy báo lỗi nếu có ở lần khởi động đầu tiên.
+
+## Reset Experiment to pre-init
+```bash
+cd ~/Documents/dbcarve/database_carving_atcsdl/docker
+docker exec -i oracle19c sqlplus -s / as sysdba <<'SQL'
+ALTER SYSTEM RESET audit_trail SCOPE=SPFILE SID='*';
+ALTER SESSION SET CONTAINER = ORCLPDB1;
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE system.nhanvien PURGE'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+BEGIN EXECUTE IMMEDIATE 'DROP USER user1 CASCADE'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+DELETE FROM sys.aud$;
+COMMIT;
+EXIT
+SQL
+sudo rm -rf evidence/*
+docker restart oracle19c
+```
