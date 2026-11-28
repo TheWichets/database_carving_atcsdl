@@ -5,7 +5,9 @@ dump_process_memory.py - Linux only, needs root. Writes the readable memory regi
 The buffer cache lives in the shared SGA, which every Oracle process maps, so one process is enough.
 
   docker top dbcarve-oracle -eo pid,comm | grep ora_dbw
-  sudo python3 scripts/dump_process_memory.py <pid> evidence/memory.dump [--max-region-mb 4096]
+  sudo python3 scripts/dump_process_memory.py <pid> evidence/memory.dump [--private] [--max-region-mb N]
+By default only SHARED mappings (perms "rw-s": the SGA / buffer cache) are dumped and there is no size cap;
+the dump is as large as the SGA (several GB), so check free disk space first.
 Take the dump right after the activity you want to investigate: evictions erase older traces.
 """
 import argparse
@@ -17,7 +19,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pid", type=int)
     ap.add_argument("output")
-    ap.add_argument("--max-region-mb", type=int, default=4096, help="skip single regions larger than this")
+    ap.add_argument("--max-region-mb", type=int, default=0, help="skip single regions larger than this (0 = no limit)")
+    ap.add_argument("--private", action="store_true", help="also dump private (non-shared) mappings")
     a = ap.parse_args()
     rx = re.compile(r"^([0-9a-f]+)-([0-9a-f]+) (\S+) ")
     total = skipped = 0
@@ -27,7 +30,9 @@ def main():
             if not m or "r" not in m.group(3) or line.rstrip().endswith(("[vvar]", "[vsyscall]", "[vdso]")):
                 continue
             start, end = int(m.group(1), 16), int(m.group(2), 16)
-            if end - start > a.max_region_mb << 20:
+            if not a.private and m.group(3)[3:4] != "s":
+                continue                                      # private heap/stack/libs: not needed
+            if a.max_region_mb and end - start > a.max_region_mb << 20:
                 skipped += 1
                 continue
             try:
