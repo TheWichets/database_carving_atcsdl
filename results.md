@@ -1,3 +1,4 @@
+```bash
 $ python scripts/01_detect_deleted_records.py --config examples/nhanvien_config.json --datafile docker/evidence/SYSTEM01.DBF --audit-log docker/evidence/audit.csv
 [*] table SYSTEM.NHANVIEN: 1 data blocks (of 34561 read), 10 active / 2 deleted-flag / 0 unallocated rows carved
 [*] audit log: 5 entries, 0 failed statements ignored, 0 on other tables, 0 not understood
@@ -122,4 +123,4 @@ $ python scripts/05_detect_readonly_queries.py --config examples/nhanvien_config
   -- explained by a logged SELECT: 1
      IDX_LUONG block 33721 @mem 0x11704b000: keys 10000000 .. 99000000 (14 entries)  <- SELECT * FROM system.nhanvien
   -- UNATTRIBUTED -> hidden index access: 0
-
+```
