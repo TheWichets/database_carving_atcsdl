@@ -236,9 +236,12 @@ def partial_deleted_from_index(rows: List[CarvedRow], entries: List[IndexEntry],
                     vals[c] = v
         if not stale_any:
             continue
-        known = [i for i, v in enumerate(vals) if v is not UNKNOWN]
-        if known and any(all(values_equal(vals[i], g.values[i]) for i in known) for g in gone.get(ptr[0], [])):
-            continue                                              # the full deleted row was already carved
+            if known and any(
+                (g.slot is None or g.slot == ptr[1])
+                and all(values_equal(vals[i], g.values[i]) for i in known)
+                for g in gone.get(ptr[0], [])
+            ):
+                continue                                              # the full deleted row was already carved
         out.append(CarvedRow(ptr_file(entries), ptr[0], ptr[1], 0, "partial", vals, source="index",
                              note="; ".join(evidence) + (" (slot holds a different live row)" if cur else
                                                          " (slot holds no live row)")))

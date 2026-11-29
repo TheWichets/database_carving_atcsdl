@@ -35,7 +35,7 @@ def main():
         partial = partial_deleted_from_index(tc.rows, entries, schema)
         a1p = alg1_unattributed_deletes(partial, stmts, schema.names)
         print(f"[*] {len(entries)} index entries carved, {len(partial)} partial deleted records")
-        deleted += a1p.unattributed
+        deleted += list(a1p.unattributed) + list(a1p.indeterminate)
     res = alg3_updates(deleted, a2.unaccounted, stmts, schema.names, schema.key_column)
 
     print(f"\n=== UPDATEs explained by the audit log ({len(res.logged_updates)}) ===")
